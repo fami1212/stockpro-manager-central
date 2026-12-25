@@ -3,6 +3,7 @@ import { inventoryValue } from './inventoryValue';
 import { preparePurchase } from './purchaseOrderInput';
 import { normalizePhone } from './phone';
 import { parseCSV, parseVCard } from './contactsImport';
+import { calculateProductPurchasePrices, calculateUnitMargin, getStockStatus } from './productPricing';
 
 describe('Inventory at cost price', () => {
   test('values 10 units at cost 200, not selling price 500', () => {
@@ -34,4 +35,26 @@ test('CSV import preserves quoted names containing delimiters', () => {
 });
 test('vCard imports the exported contact phone', () => {
   expect(parseVCard('BEGIN:VCARD\nVERSION:3.0\nFN:Anna Camara\nTEL:+221771234567\nEND:VCARD')[0]).toEqual({ name: 'Anna Camara', phone: '+221771234567', email: null });
+});
+
+test('unit purchase price stores the unit cost and total for the entered stock', () => {
+  expect(calculateProductPurchasePrices(10, 200, 'unit')).toEqual({ buy_price: 200, total_buy_price: 2000 });
+});
+
+test('bulk purchase total derives the unit cost and preserves the paid total', () => {
+  expect(calculateProductPurchasePrices(10, 2000, 'total')).toEqual({ buy_price: 200, total_buy_price: 2000 });
+});
+
+test('bulk total cannot be converted without a positive quantity', () => {
+  expect(() => calculateProductPurchasePrices(0, 2000, 'total')).toThrow('Ajoutez une quantité');
+});
+
+test('unit margin is measured against the selling price', () => {
+  expect(calculateUnitMargin(200, 500)).toEqual({ amount: 300, percentage: 60 });
+});
+
+test('stock alert includes the exact threshold and distinguishes empty stock', () => {
+  expect(getStockStatus(5, 5)).toBe('Stock bas');
+  expect(getStockStatus(0, 5)).toBe('Rupture');
+  expect(getStockStatus(6, 5)).toBe('En stock');
 });

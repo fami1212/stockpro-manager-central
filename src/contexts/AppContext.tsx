@@ -12,6 +12,7 @@ export interface Product {
   stock: number;
   alert_threshold: number;
   buy_price: number;
+  total_buy_price: number;
   sell_price: number;
   unit: string;
   barcode: string;

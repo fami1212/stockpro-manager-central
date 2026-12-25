@@ -40,13 +40,16 @@ export function useProducts() {
       console.log('Adding product with data:', productData);
       
       // Laisser reference vide pour que le trigger le génère automatiquement
+      const stock = Number(productData.stock ?? 0);
+      const buyPrice = Number(productData.buy_price ?? 0);
       const cleanProductData = {
         name: productData.name,
         category_id: productData.category_id,
         unit_id: productData.unit_id,
-        stock: productData.stock || 0,
+        stock,
         alert_threshold: productData.alert_threshold || 5,
-        buy_price: productData.buy_price || 0,
+        buy_price: buyPrice,
+        total_buy_price: Number(productData.total_buy_price ?? stock * buyPrice),
         sell_price: productData.sell_price || 0,
         status: productData.status || 'En stock',
         user_id: user?.id
