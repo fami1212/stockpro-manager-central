@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label';
 import { useApp } from '@/contexts/AppContext';
 import { toast } from 'sonner';
+import { calculateProductPurchasePrices, getStockStatus, PurchasePriceMode } from '@/lib/productPricing';
 
 interface ProductFormModalProps {
   onClose: () => void;
@@ -22,9 +23,21 @@ export const ProductFormModal = ({ onClose, product }: ProductFormModalProps) =>
     unit_id: product?.unit_id || '',
     stock: product?.stock || 0,
     alert_threshold: product?.alert_threshold || 5,
-    buy_price: product?.buy_price || 0,
+    purchase_price_mode: 'unit' as PurchasePriceMode,
+    purchase_price_amount: product?.buy_price || 0,
     sell_price: product?.sell_price || 0
   });
+
+  let purchasePreview: ReturnType<typeof calculateProductPurchasePrices> | null = null;
+  try {
+    purchasePreview = calculateProductPurchasePrices(
+      Number(formData.stock),
+      Number(formData.purchase_price_amount),
+      formData.purchase_price_mode
+    );
+  } catch {
+    purchasePreview = null;
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,18 +47,28 @@ export const ProductFormModal = ({ onClose, product }: ProductFormModalProps) =>
       return;
     }
 
+    if (!Number.isInteger(Number(formData.stock)) || Number(formData.stock) < 0) {
+      toast.error('La quantité en stock doit être un nombre entier positif ou nul.');
+      return;
+    }
+
     setIsSubmitting(true);
     
     try {
+      const purchasePrices = calculateProductPurchasePrices(
+        Number(formData.stock),
+        Number(formData.purchase_price_amount),
+        formData.purchase_price_mode
+      );
       const productData = {
         name: formData.name,
         category_id: formData.category_id,
         unit_id: formData.unit_id,
         stock: Number(formData.stock),
         alert_threshold: Number(formData.alert_threshold),
-        buy_price: Number(formData.buy_price),
+        ...purchasePrices,
         sell_price: Number(formData.sell_price),
-        status: (Number(formData.stock) <= 0 ? 'Rupture' : Number(formData.stock) <= Number(formData.alert_threshold) ? 'Stock bas' : 'En stock') as 'En stock' | 'Stock bas' | 'Rupture'
+        status: getStockStatus(Number(formData.stock), Number(formData.alert_threshold))
       };
 
       if (product) {
@@ -59,7 +82,7 @@ export const ProductFormModal = ({ onClose, product }: ProductFormModalProps) =>
       onClose();
     } catch (error) {
       console.error('Erreur lors de la soumission:', error);
-      toast.error('Erreur lors de la sauvegarde du produit');
+      toast.error(error instanceof Error ? error.message : 'Erreur lors de la sauvegarde du produit.');
     } finally {
       setIsSubmitting(false);
     }
@@ -153,7 +176,7 @@ export const ProductFormModal = ({ onClose, product }: ProductFormModalProps) =>
             </div>
 
             <div>
-              <Label htmlFor="stock">Stock initial</Label>
+              <Label htmlFor="stock">Quantité en stock *</Label>
               <Input
                 id="stock"
                 type="number"
@@ -166,7 +189,7 @@ export const ProductFormModal = ({ onClose, product }: ProductFormModalProps) =>
             </div>
 
             <div>
-              <Label htmlFor="alert_threshold">Seuil d'alerte</Label>
+              <Label htmlFor="alert_threshold">Seuil d’alerte stock bas *</Label>
               <Input
                 id="alert_threshold"
                 type="number"
@@ -178,19 +201,55 @@ export const ProductFormModal = ({ onClose, product }: ProductFormModalProps) =>
               />
             </div>
 
-            <div>
-              <Label htmlFor="buy_price">Prix d'achat (CFA) *</Label>
-              <Input
-                id="buy_price"
-                type="number"
-                step="0.01"
-                placeholder="0.00"
-                value={formData.buy_price}
-                onChange={(e) => handleChange('buy_price', parseFloat(e.target.value) || 0)}
-                min="0"
-                required
-                disabled={isSubmitting}
-              />
+            <div className="space-y-2 md:col-span-2 rounded-2xl border border-primary/15 bg-gradient-to-br from-primary/5 via-card to-accent/5 p-4">
+              <div>
+                <Label htmlFor="purchase_price_mode">Comment souhaitez-vous saisir le prix d’achat ?</Label>
+                <Select
+                  value={formData.purchase_price_mode}
+                  onValueChange={(value) => handleChange('purchase_price_mode', value as PurchasePriceMode)}
+                  disabled={isSubmitting}
+                >
+                  <SelectTrigger id="purchase_price_mode" className="mt-2 bg-background">
+                    <SelectValue placeholder="Choisir le type de prix" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="unit">Prix unitaire</SelectItem>
+                    <SelectItem value="total">Prix total payé</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="purchase_price_amount">
+                  {formData.purchase_price_mode === 'total' ? 'Prix total payé pour cette quantité (CFA) *' : 'Prix d’achat unitaire (CFA) *'}
+                </Label>
+                <Input
+                  id="purchase_price_amount"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={formData.purchase_price_amount}
+                  onChange={(e) => handleChange('purchase_price_amount', Number(e.target.value) || 0)}
+                  required
+                  disabled={isSubmitting}
+                />
+                {formData.purchase_price_mode === 'total' && (
+                  <p className="text-xs leading-5 text-muted-foreground">
+                    Si vous avez acheté en gros, choisissez « Prix total » et entrez le montant total payé. L’application calculera le prix unitaire pour vous.
+                  </p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="rounded-xl border border-border/70 bg-background/80 p-3">
+                  <p className="text-xs text-muted-foreground">Prix de revient par unité enregistré</p>
+                  <p className="mt-1 font-semibold">{purchasePreview ? `${purchasePreview.buy_price.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} CFA` : 'Quantité requise'}</p>
+                </div>
+                <div className="rounded-xl border border-border/70 bg-background/80 p-3">
+                  <p className="text-xs text-muted-foreground">Coût total du stock enregistré</p>
+                  <p className="mt-1 font-semibold">{purchasePreview ? `${purchasePreview.total_buy_price.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} CFA` : 'Quantité requise'}</p>
+                </div>
+              </div>
             </div>
 
             <div>

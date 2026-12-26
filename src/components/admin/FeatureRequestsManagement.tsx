@@ -32,7 +32,7 @@ export function FeatureRequestsManagement() {
 
   return (
     <Card>
-      <CardHeader><CardTitle>Demandes Premium + (WhatsApp en masse)</CardTitle></CardHeader>
+      <CardHeader><CardTitle>Demandes Premium+</CardTitle></CardHeader>
       <CardContent>
         {loading ? <p>Chargement…</p> : rows.length === 0 ? <p className="text-muted-foreground">Aucune demande.</p> : (
           <div className="rounded-md border overflow-x-auto">

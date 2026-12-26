@@ -1,6 +1,6 @@
 
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { Package, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { useApp, Product } from '@/contexts/AppContext';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
 import { calculateProductPurchasePrices, getStockStatus, PurchasePriceMode } from '@/lib/productPricing';
+import { toast } from 'sonner';
 
 interface ProductFormProps {
   product?: Product;
@@ -33,7 +34,7 @@ export function ProductForm({ product, onClose }: ProductFormProps) {
   const {
     register,
     handleSubmit,
-    setValue,
+    control,
     watch,
     formState: { errors }
   } = useForm<ProductFormData>({
@@ -47,6 +48,9 @@ export function ProductForm({ product, onClose }: ProductFormProps) {
       sell_price: product.sell_price,
       unit_id: units.find(u => u.symbol === product.unit)?.id || ''
     } : {
+      name: '',
+      category_id: '',
+      unit_id: '',
       stock: 0,
       alert_threshold: 5,
       purchase_price_mode: 'unit',
@@ -97,8 +101,10 @@ export function ProductForm({ product, onClose }: ProductFormProps) {
       } else {
         await addProduct(productData);
       }
-      
+
       onClose();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Impossible d’enregistrer le produit.');
     } catch (error) {
       console.error('Error in form submission:', error);
     } finally {
@@ -162,44 +168,48 @@ export function ProductForm({ product, onClose }: ProductFormProps) {
 
             <div className="space-y-2">
               <Label htmlFor="category_id">Catégorie *</Label>
-              <Select 
-                value={watchedCategoryId} 
-                onValueChange={(value) => setValue('category_id', value)}
-                disabled={isSubmitting}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Sélectionner une catégorie" />
-                </SelectTrigger>
-                <SelectContent>
-                  {categories.map((category) => (
-                    <SelectItem key={category.id} value={category.id}>
-                      {category.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Controller
+                name="category_id"
+                control={control}
+                rules={{ required: 'Sélectionnez une catégorie.' }}
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange} disabled={isSubmitting}>
+                    <SelectTrigger aria-invalid={Boolean(errors.category_id)}>
+                      <SelectValue placeholder="Sélectionner une catégorie" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {categories.map((category) => (
+                        <SelectItem key={category.id} value={category.id}>{category.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              {errors.category_id && <p className="text-sm text-destructive">{errors.category_id.message}</p>}
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="unit_id">Unité de comptage *</Label>
-              <Select 
-                value={watchedUnitId} 
-                onValueChange={(value) => setValue('unit_id', value)}
-                disabled={isSubmitting}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Sélectionner une unité" />
-                </SelectTrigger>
-                <SelectContent>
-                  {units.map((unit) => (
-                    <SelectItem key={unit.id} value={unit.id}>
-                      {unit.name} ({unit.symbol})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Controller
+                name="unit_id"
+                control={control}
+                rules={{ required: 'Sélectionnez une unité.' }}
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange} disabled={isSubmitting}>
+                    <SelectTrigger aria-invalid={Boolean(errors.unit_id)}>
+                      <SelectValue placeholder="Sélectionner une unité" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {units.map((unit) => (
+                        <SelectItem key={unit.id} value={unit.id}>{unit.name} ({unit.symbol})</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+              {errors.unit_id && <p className="text-sm text-destructive">{errors.unit_id.message}</p>}
             </div>
 
             <div className="space-y-2">
@@ -250,19 +260,21 @@ export function ProductForm({ product, onClose }: ProductFormProps) {
           <section className="space-y-4 rounded-2xl border border-primary/15 bg-gradient-to-br from-primary/5 via-card to-accent/5 p-4 md:p-5">
             <div className="space-y-1">
               <Label htmlFor="purchase_price_mode">Comment souhaitez-vous saisir le prix d’achat ?</Label>
-              <Select
-                value={purchasePriceMode || 'unit'}
-                onValueChange={(value) => setValue('purchase_price_mode', value as PurchasePriceMode, { shouldValidate: true })}
-                disabled={isSubmitting}
-              >
-                <SelectTrigger id="purchase_price_mode" className="bg-background">
-                  <SelectValue placeholder="Choisir le type de prix" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="unit">Prix unitaire</SelectItem>
-                  <SelectItem value="total">Prix total payé</SelectItem>
-                </SelectContent>
-              </Select>
+              <Controller
+                name="purchase_price_mode"
+                control={control}
+                render={({ field }) => (
+                  <Select value={field.value || 'unit'} onValueChange={field.onChange} disabled={isSubmitting}>
+                    <SelectTrigger id="purchase_price_mode" className="bg-background">
+                      <SelectValue placeholder="Choisir le type de prix" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="unit">Prix unitaire</SelectItem>
+                      <SelectItem value="total">Prix total payé</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
             </div>
 
             <div className="space-y-2">
@@ -276,7 +288,8 @@ export function ProductForm({ product, onClose }: ProductFormProps) {
                 {...register('purchase_price_amount', { 
                   valueAsNumber: true,
                   required: 'Le prix d’achat est requis',
-                  min: { value: 0, message: 'Le prix ne peut pas être négatif' }
+                  min: { value: 0, message: 'Le prix ne peut pas être négatif' },
+                  validate: value => purchasePriceMode !== 'total' || stockValue > 0 || Number(value) === 0 || 'Saisissez une quantité en stock pour calculer le prix unitaire.'
                 })}
                 min="0"
                 disabled={isSubmitting}
