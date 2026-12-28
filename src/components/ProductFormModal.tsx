@@ -111,21 +111,26 @@ export const ProductFormModal = ({ onClose, product }: ProductFormModalProps) =>
   }
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between p-6 border-b border-gray-200">
-          <h3 className="text-lg font-semibold text-gray-900">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/50 p-4 backdrop-blur-sm">
+      <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-border bg-background text-foreground shadow-2xl">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-background/95 p-6 backdrop-blur">
+          <div>
+            <h3 className="text-lg font-semibold">
             {product ? 'Modifier le produit' : 'Nouveau Produit'}
-          </h3>
+            </h3>
+            <p className="mt-1 text-sm text-muted-foreground">Renseignez le stock et son prix de revient.</p>
+          </div>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
+            className="rounded-xl p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            aria-label="Fermer le formulaire"
+            disabled={isSubmitting}
           >
-            <X className="w-6 h-6" />
+            <X className="h-5 w-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-5 p-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <Label htmlFor="name">Nom du produit *</Label>
@@ -146,7 +151,7 @@ export const ProductFormModal = ({ onClose, product }: ProductFormModalProps) =>
                 onValueChange={(value) => handleChange('category_id', value)}
                 disabled={isSubmitting}
               >
-                <SelectTrigger>
+                <SelectTrigger id="category">
                   <SelectValue placeholder="Sélectionner une catégorie" />
                 </SelectTrigger>
                 <SelectContent>
@@ -164,7 +169,7 @@ export const ProductFormModal = ({ onClose, product }: ProductFormModalProps) =>
                 onValueChange={(value) => handleChange('unit_id', value)}
                 disabled={isSubmitting}
               >
-                <SelectTrigger>
+                <SelectTrigger id="unit">
                   <SelectValue placeholder="Sélectionner une unité" />
                 </SelectTrigger>
                 <SelectContent>
@@ -184,8 +189,11 @@ export const ProductFormModal = ({ onClose, product }: ProductFormModalProps) =>
                 value={formData.stock}
                 onChange={(e) => handleChange('stock', parseInt(e.target.value) || 0)}
                 min="0"
+                step="1"
+                aria-describedby="modal-stock-help"
                 disabled={isSubmitting}
               />
+              <p id="modal-stock-help" className="mt-1 text-xs text-muted-foreground">Nombre d’unités actuellement disponibles.</p>
             </div>
 
             <div>
@@ -197,8 +205,10 @@ export const ProductFormModal = ({ onClose, product }: ProductFormModalProps) =>
                 value={formData.alert_threshold}
                 onChange={(e) => handleChange('alert_threshold', parseInt(e.target.value) || 0)}
                 min="0"
+                step="1"
                 disabled={isSubmitting}
               />
+              <p className="mt-1 text-xs text-muted-foreground">Une alerte s’affiche dès que le stock atteint ou passe sous ce seuil.</p>
             </div>
 
             <div className="space-y-2 md:col-span-2 rounded-2xl border border-primary/15 bg-gradient-to-br from-primary/5 via-card to-accent/5 p-4">
@@ -253,7 +263,7 @@ export const ProductFormModal = ({ onClose, product }: ProductFormModalProps) =>
             </div>
 
             <div>
-              <Label htmlFor="sell_price">Prix de vente (CFA) *</Label>
+              <Label htmlFor="sell_price">Prix de vente par unité (CFA) *</Label>
               <Input
                 id="sell_price"
                 type="number"

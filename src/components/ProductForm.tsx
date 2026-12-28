@@ -76,7 +76,6 @@ export function ProductForm({ product, onClose }: ProductFormProps) {
     setIsSubmitting(true);
     
     try {
-      console.log('Form data being submitted:', data);
       const purchasePrices = calculateProductPurchasePrices(
         Number(data.stock),
         Number(data.purchase_price_amount),
@@ -94,8 +93,6 @@ export function ProductForm({ product, onClose }: ProductFormProps) {
         status: getStockStatus(Number(data.stock), Number(data.alert_threshold))
       };
 
-      console.log('Product data formatted for backend:', productData);
-
       if (product) {
         await updateProduct(product.id, productData);
       } else {
@@ -104,9 +101,8 @@ export function ProductForm({ product, onClose }: ProductFormProps) {
 
       onClose();
     } catch (error) {
+      console.error('Error in product form submission:', error);
       toast.error(error instanceof Error ? error.message : 'Impossible d’enregistrer le produit.');
-    } catch (error) {
-      console.error('Error in form submission:', error);
     } finally {
       setIsSubmitting(false);
     }
@@ -174,7 +170,7 @@ export function ProductForm({ product, onClose }: ProductFormProps) {
                 rules={{ required: 'Sélectionnez une catégorie.' }}
                 render={({ field }) => (
                   <Select value={field.value} onValueChange={field.onChange} disabled={isSubmitting}>
-                    <SelectTrigger aria-invalid={Boolean(errors.category_id)}>
+                    <SelectTrigger id="category_id" aria-invalid={Boolean(errors.category_id)}>
                       <SelectValue placeholder="Sélectionner une catégorie" />
                     </SelectTrigger>
                     <SelectContent>
@@ -198,7 +194,7 @@ export function ProductForm({ product, onClose }: ProductFormProps) {
                 rules={{ required: 'Sélectionnez une unité.' }}
                 render={({ field }) => (
                   <Select value={field.value} onValueChange={field.onChange} disabled={isSubmitting}>
-                    <SelectTrigger aria-invalid={Boolean(errors.unit_id)}>
+                    <SelectTrigger id="unit_id" aria-invalid={Boolean(errors.unit_id)}>
                       <SelectValue placeholder="Sélectionner une unité" />
                     </SelectTrigger>
                     <SelectContent>

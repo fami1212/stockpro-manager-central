@@ -1,7 +1,7 @@
 import { inventoryValue } from '@/lib/inventoryValue';
 
 import { useState, useMemo } from 'react';
-import { Plus, Package, Search, AlertTriangle, TrendingUp, Edit2, Trash2, BarChart3, Boxes, PackageX } from 'lucide-react';
+import { Plus, Package, Search, AlertTriangle, TrendingUp, Edit2, Trash2, Boxes, PackageX, Store, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -15,6 +15,7 @@ import { useApp, Product } from '@/contexts/AppContext';
 import { usePagination } from '@/hooks/usePagination';
 import { Badge } from '@/components/ui/badge';
 import { LoadingSpinner } from '@/components/LoadingSpinner';
+import { calculateUnitMargin, getStockStatus } from '@/lib/productPricing';
 
 interface StockModuleProps {
   onNavigateToPurchases?: () => void; // kept for backward compat but no longer needed
@@ -35,7 +36,7 @@ export const StockModule = (_props: StockModuleProps) => {
       const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           product.reference.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesCategory = categoryFilter === 'all' || product.category === categoryFilter;
-      const matchesStatus = statusFilter === 'all' || product.status === statusFilter;
+      const matchesStatus = statusFilter === 'all' || getStockStatus(product.stock, product.alert_threshold) === statusFilter;
       
       return matchesSearch && matchesCategory && matchesStatus;
     });
@@ -55,8 +56,8 @@ export const StockModule = (_props: StockModuleProps) => {
   });
 
   const totalValue = products.reduce((sum, product) => sum + inventoryValue(product), 0);
-  const lowStockCount = products.filter(p => p.status === 'Stock bas').length;
-  const outOfStockCount = products.filter(p => p.status === 'Rupture').length;
+  const lowStockCount = products.filter(p => getStockStatus(p.stock, p.alert_threshold) === 'Stock bas').length;
+  const outOfStockCount = products.filter(p => getStockStatus(p.stock, p.alert_threshold) === 'Rupture').length;
 
   const handleEditProduct = (product: Product) => {
     setSelectedProduct(product);
@@ -84,29 +85,48 @@ export const StockModule = (_props: StockModuleProps) => {
 
   return (
     <div className="space-y-4 lg:space-y-6 animate-fade-in">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
-        <div>
-          <h2 className="text-xl lg:text-2xl font-bold text-foreground">Gestion du Stock</h2>
-          <p className="text-sm text-muted-foreground mt-1">Gérez votre inventaire et suivez vos produits</p>
+      {/* Boutique stock dashboard */}
+      <section className="relative isolate overflow-hidden rounded-[1.75rem] border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-accent/10 p-5 shadow-lg md:p-7">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
+        <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+          <div className="max-w-2xl">
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-primary/15 bg-background/70 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-primary shadow-sm">
+              <Sparkles className="h-3.5 w-3.5" /> Boutique · Vue stock
+            </div>
+            <h2 className="text-2xl font-bold tracking-tight text-foreground md:text-3xl">Votre boutique, en un coup d’œil</h2>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground md:text-base">Suivez les quantités, le prix de revient, la marge et les seuils de réapprovisionnement de chaque produit.</p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <Button onClick={() => setShowProductForm(true)} className="gap-2 rounded-xl shadow-md">
+                <Plus className="h-4 w-4" /> Nouveau produit
+              </Button>
+              <Button onClick={() => setShowCategoryModal(true)} variant="outline" className="rounded-xl bg-background/70">Catégories</Button>
+              <Button onClick={() => setShowUnitModal(true)} variant="outline" className="rounded-xl bg-background/70">Unités</Button>
+            </div>
+          </div>
+
+          <div className="relative mx-auto hidden h-40 w-64 shrink-0 md:block" style={{ perspective: '900px' }} aria-hidden="true">
+            <div className="absolute inset-x-4 bottom-3 h-24 rounded-[1.5rem] border border-primary/20 bg-primary/10 shadow-xl" style={{ transform: 'rotateX(58deg) rotateZ(-27deg)' }} />
+            <div className="absolute right-8 top-2 h-24 w-40 rounded-2xl border border-border/70 bg-card/90 p-3 shadow-2xl backdrop-blur" style={{ transform: 'rotateY(-17deg) rotateX(8deg) rotateZ(-4deg)' }}>
+              <div className="flex items-center justify-between">
+                <div className="rounded-lg bg-primary/10 p-2 text-primary"><Store className="h-5 w-5" /></div>
+                <span className="h-2 w-2 rounded-full bg-success shadow-[0_0_12px_hsl(var(--success)/0.7)]" />
+              </div>
+              <div className="mt-3 h-2 rounded-full bg-primary/15" />
+              <div className="mt-2 h-2 w-2/3 rounded-full bg-muted" />
+            </div>
+            <div className="absolute bottom-5 left-7 flex h-16 w-16 items-center justify-center rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/20 to-card shadow-xl" style={{ transform: 'rotateY(18deg) rotateX(8deg) rotateZ(-9deg)' }}>
+              <Package className="h-8 w-8 text-primary" />
+            </div>
+            <div className="absolute bottom-8 right-1 flex h-12 w-12 items-center justify-center rounded-xl border border-accent/25 bg-gradient-to-br from-accent/20 to-card shadow-lg" style={{ transform: 'rotateY(-18deg) rotateX(8deg) rotateZ(8deg)' }}>
+              <Boxes className="h-6 w-6 text-accent" />
+            </div>
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={() => setShowCategoryModal(true)} variant="outline" size="sm" className="gap-2">
-            Catégories
-          </Button>
-          <Button onClick={() => setShowUnitModal(true)} variant="outline" size="sm" className="gap-2">
-            Unités
-          </Button>
-          <Button onClick={() => setShowProductForm(true)} size="sm" className="gap-2">
-            <Plus className="w-4 h-4" />
-            Nouveau produit
-          </Button>
-        </div>
-      </div>
+      </section>
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="dashboard-card p-4 lg:p-6 group hover:scale-[1.02] transition-all duration-300">
+        <div className="dashboard-card group rounded-2xl p-4 shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-xl lg:p-6">
           <div className="flex items-center justify-between mb-3">
             <div className="w-10 h-10 lg:w-12 lg:h-12 rounded-xl bg-info/10 flex items-center justify-center group-hover:scale-110 transition-transform">
               <Boxes className="w-5 h-5 lg:w-6 lg:h-6 text-info" />
@@ -117,18 +137,18 @@ export const StockModule = (_props: StockModuleProps) => {
           <p className="text-xs lg:text-sm text-muted-foreground mt-1">Produits</p>
         </div>
 
-        <div className="dashboard-card p-4 lg:p-6 group hover:scale-[1.02] transition-all duration-300">
+        <div className="dashboard-card group rounded-2xl p-4 shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-xl lg:p-6">
           <div className="flex items-center justify-between mb-3">
             <div className="w-10 h-10 lg:w-12 lg:h-12 rounded-xl bg-success/10 flex items-center justify-center group-hover:scale-110 transition-transform">
               <TrendingUp className="w-5 h-5 lg:w-6 lg:h-6 text-success" />
             </div>
-            <Badge className="bg-success/10 text-success hover:bg-success/20 text-xs hidden sm:inline-flex">Valeur</Badge>
+            <Badge className="bg-success/10 text-success hover:bg-success/20 text-xs hidden sm:inline-flex">Prix de revient</Badge>
           </div>
           <p className="text-xl lg:text-3xl font-bold text-foreground">{totalValue.toLocaleString()}</p>
-          <p className="text-xs lg:text-sm text-muted-foreground mt-1">CFA en stock</p>
+          <p className="text-xs lg:text-sm text-muted-foreground mt-1">CFA au coût d’achat</p>
         </div>
 
-        <div className="dashboard-card p-4 lg:p-6 group hover:scale-[1.02] transition-all duration-300">
+        <div className="dashboard-card group rounded-2xl p-4 shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-xl lg:p-6">
           <div className="flex items-center justify-between mb-3">
             <div className="w-10 h-10 lg:w-12 lg:h-12 rounded-xl bg-warning/10 flex items-center justify-center group-hover:scale-110 transition-transform">
               <AlertTriangle className="w-5 h-5 lg:w-6 lg:h-6 text-warning" />
@@ -139,7 +159,7 @@ export const StockModule = (_props: StockModuleProps) => {
           <p className="text-xs lg:text-sm text-muted-foreground mt-1">Stock bas</p>
         </div>
 
-        <div className="dashboard-card p-4 lg:p-6 group hover:scale-[1.02] transition-all duration-300">
+        <div className="dashboard-card group rounded-2xl p-4 shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-xl lg:p-6">
           <div className="flex items-center justify-between mb-3">
             <div className="w-10 h-10 lg:w-12 lg:h-12 rounded-xl bg-destructive/10 flex items-center justify-center group-hover:scale-110 transition-transform">
               <PackageX className="w-5 h-5 lg:w-6 lg:h-6 text-destructive" />
@@ -219,10 +239,11 @@ export const StockModule = (_props: StockModuleProps) => {
                 <thead>
                   <tr className="border-b border-border">
                     <th className="text-left py-3 px-4 font-semibold text-foreground">Produit</th>
-                    <th className="text-left py-3 px-4 font-semibold text-foreground">Référence</th>
                     <th className="text-left py-3 px-4 font-semibold text-foreground">Catégorie</th>
                     <th className="text-left py-3 px-4 font-semibold text-foreground">Stock</th>
-                    <th className="text-left py-3 px-4 font-semibold text-foreground">Prix</th>
+                    <th className="text-left py-3 px-4 font-semibold text-foreground">Coût unitaire</th>
+                    <th className="text-left py-3 px-4 font-semibold text-foreground">Vente & marge</th>
+                    <th className="text-left py-3 px-4 font-semibold text-foreground">Seuil d’alerte</th>
                     <th className="text-left py-3 px-4 font-semibold text-foreground">Statut</th>
                     <th className="text-left py-3 px-4 font-semibold text-foreground">Actions</th>
                   </tr>
@@ -231,41 +252,56 @@ export const StockModule = (_props: StockModuleProps) => {
                   {paginatedProducts.map((product, index) => (
                     <tr 
                       key={product.id} 
-                      className="border-b border-border/50 hover:bg-muted/50 transition-colors animate-fade-in"
+                      className="border-b border-border/50 transition-all hover:-translate-y-px hover:bg-muted/50 hover:shadow-sm animate-fade-in"
                       style={{ animationDelay: `${index * 30}ms` }}
                     >
                       <td className="py-3 px-4">
                         <div>
                           <p className="font-medium text-foreground">{product.name}</p>
-                          <p className="text-sm text-muted-foreground">Code: {product.barcode}</p>
+                          <p className="text-sm text-muted-foreground">Réf. {product.reference}{product.barcode ? ` · ${product.barcode}` : ''}</p>
                         </div>
                       </td>
-                      <td className="py-3 px-4 text-muted-foreground">{product.reference}</td>
                       <td className="py-3 px-4">
                         <Badge variant="secondary">{product.category}</Badge>
                       </td>
                       <td className="py-3 px-4">
                         <span className="text-foreground font-medium">{product.stock} {product.unit}</span>
                       </td>
-                      <td className="py-3 px-4">
-                        <div className="text-sm">
-                          <p className="text-foreground font-medium">{product.sell_price.toLocaleString()} CFA</p>
-                          <p className="text-muted-foreground">Achat: {product.buy_price.toLocaleString()} CFA</p>
-                        </div>
+                      <td className="py-3 px-4 font-medium tabular-nums text-foreground">
+                        {product.buy_price.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} CFA
                       </td>
                       <td className="py-3 px-4">
-                        <Badge 
-                          variant="secondary"
-                          className={`${
-                            product.status === 'En stock' 
-                              ? 'bg-success/10 text-success'
-                              : product.status === 'Stock bas'
-                              ? 'bg-warning/10 text-warning'
-                              : 'bg-destructive/10 text-destructive'
-                          }`}
-                        >
-                          {product.status}
-                        </Badge>
+                        {(() => {
+                          const margin = calculateUnitMargin(product.buy_price, product.sell_price);
+                          return <div className="text-sm">
+                            <p className="font-medium text-foreground">Vente : {product.sell_price.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} CFA</p>
+                            <p className={`mt-0.5 font-semibold ${margin.amount >= 0 ? 'text-success' : 'text-destructive'}`}>
+                              Marge : {margin.amount.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} CFA ({margin.percentage.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %)
+                            </p>
+                          </div>;
+                        })()}
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className="inline-flex rounded-lg border border-border bg-muted/50 px-2.5 py-1 text-sm font-medium text-foreground">
+                          {product.alert_threshold} {product.unit}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4">
+                        {(() => {
+                          const productStatus = getStockStatus(product.stock, product.alert_threshold);
+                          return <Badge
+                            variant="secondary"
+                            className={`${
+                              productStatus === 'En stock'
+                                ? 'bg-success/10 text-success'
+                                : productStatus === 'Stock bas'
+                                ? 'bg-warning/10 text-warning'
+                                : 'bg-destructive/10 text-destructive'
+                            }`}
+                          >
+                            {productStatus}
+                          </Badge>;
+                        })()}
                       </td>
                       <td className="py-3 px-4">
                         <div className="flex space-x-2">
@@ -307,31 +343,42 @@ export const StockModule = (_props: StockModuleProps) => {
                     <div className="min-w-0 flex-1">
                       <h3 className="font-semibold text-foreground truncate group-hover:text-primary transition-colors">{product.name}</h3>
                       <p className="text-xs text-muted-foreground mt-0.5">{product.reference}</p>
-                      <Badge variant="secondary" className="mt-2 text-xs">{product.category}</Badge>
+                        <Badge variant="secondary" className="mt-2 text-xs">{product.category}</Badge>
                     </div>
                     <Badge 
                       variant="secondary"
                       className={`ml-2 text-xs ${
-                        product.status === 'En stock' 
+                        getStockStatus(product.stock, product.alert_threshold) === 'En stock'
                           ? 'bg-success/10 text-success'
-                          : product.status === 'Stock bas'
+                          : getStockStatus(product.stock, product.alert_threshold) === 'Stock bas'
                           ? 'bg-warning/10 text-warning'
                           : 'bg-destructive/10 text-destructive'
                       }`}
                     >
-                      {product.status}
+                      {getStockStatus(product.stock, product.alert_threshold)}
                     </Badge>
                   </div>
                   
-                  <div className="grid grid-cols-2 gap-3 mb-4 text-sm">
+                  <div className="mb-4 grid grid-cols-2 gap-3 text-sm">
                     <div>
                       <p className="text-muted-foreground">Stock</p>
                       <p className="font-medium text-foreground">{product.stock} {product.unit}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">Seuil d’alerte : {product.alert_threshold} {product.unit}</p>
                     </div>
                     <div>
-                      <p className="text-muted-foreground">Prix vente</p>
-                      <p className="font-medium text-primary">{product.sell_price.toLocaleString()} CFA</p>
+                      <p className="text-muted-foreground">Prix de revient unitaire</p>
+                      <p className="font-medium text-foreground">{product.buy_price.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} CFA</p>
+                      <p className="mt-1 text-xs text-muted-foreground">Vente : {product.sell_price.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} CFA</p>
                     </div>
+                    {(() => {
+                      const margin = calculateUnitMargin(product.buy_price, product.sell_price);
+                      return <div className="col-span-2 rounded-xl border border-border/70 bg-background/60 p-3">
+                        <p className="text-xs text-muted-foreground">Marge estimée par unité</p>
+                        <p className={`mt-1 font-semibold ${margin.amount >= 0 ? 'text-success' : 'text-destructive'}`}>
+                          {margin.amount.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} CFA · {margin.percentage.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %
+                        </p>
+                      </div>;
+                    })()}
                   </div>
                   
                   <div className="flex gap-2 pt-3 border-t border-border/50">
