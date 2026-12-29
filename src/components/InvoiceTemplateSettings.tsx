@@ -12,6 +12,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { InvoiceStyleSelector, InvoiceStyle, getInvoiceStyleSettings } from './InvoiceStyleSelector';
 import { InvoicePreview } from './InvoicePreview';
+import { resolveInvoiceLogoUrl } from '@/lib/invoiceLogoStorage';
 
 interface InvoiceSettings {
   company_name: string;
@@ -82,7 +83,10 @@ export const InvoiceTemplateSettings = () => {
           ...data,
           template_style: (data.template_style as InvoiceStyle) || 'modern'
         });
-        setLogoPreview(data.company_logo_url || '');
+        const signedLogoUrl = data.company_logo_url
+          ? await resolveInvoiceLogoUrl(data.company_logo_url)
+          : null;
+        setLogoPreview(signedLogoUrl || '');
       }
     } catch (error) {
       console.error('Error fetching invoice settings:', error);
@@ -123,11 +127,7 @@ export const InvoiceTemplateSettings = () => {
 
       if (uploadError) throw uploadError;
 
-      const { data: { publicUrl } } = supabase.storage
-        .from('invoice-logos')
-        .getPublicUrl(fileName);
-
-      return publicUrl;
+      return fileName;
     } catch (error) {
       console.error('Error uploading logo:', error);
       toast({
@@ -172,7 +172,7 @@ export const InvoiceTemplateSettings = () => {
         description: 'Vos paramètres de facture ont été mis à jour avec succès.'
       });
 
-      fetchSettings();
+      await fetchSettings();
       setLogoFile(null);
     } catch (error) {
       console.error('Error saving settings:', error);

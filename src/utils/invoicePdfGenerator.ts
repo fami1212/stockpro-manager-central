@@ -1,5 +1,6 @@
 import jsPDF from 'jspdf';
 import autoTable, { UserOptions } from 'jspdf-autotable';
+import { resolveInvoiceLogoUrl } from '@/lib/invoiceLogoStorage';
 
 export interface InvoiceTemplateSettings {
   company_name?: string;
@@ -108,11 +109,14 @@ export const generateInvoicePDF = async (
         }
         
         // Load and embed the logo
-        const logoBase64 = await loadImageAsBase64(templateSettings.company_logo_url);
-        const logoWidth = 40;
-        const logoHeight = 20;
-        doc.addImage(logoBase64, 'PNG', logoX, yPosition, logoWidth, logoHeight);
-        yPosition += logoHeight + 5;
+        const signedLogoUrl = await resolveInvoiceLogoUrl(templateSettings.company_logo_url);
+        if (signedLogoUrl) {
+          const logoBase64 = await loadImageAsBase64(signedLogoUrl);
+          const logoWidth = 40;
+          const logoHeight = 20;
+          doc.addImage(logoBase64, 'PNG', logoX, yPosition, logoWidth, logoHeight);
+          yPosition += logoHeight + 5;
+        }
       } catch (error) {
         console.error('Error loading logo:', error);
       }
