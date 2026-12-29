@@ -88,7 +88,7 @@ export const StockModule = (_props: StockModuleProps) => {
       {/* Boutique stock dashboard */}
       <section className="relative isolate overflow-hidden rounded-[1.75rem] border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-accent/10 p-5 shadow-lg md:p-7">
         <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
-        <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl">
             <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-primary/15 bg-background/70 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-primary shadow-sm">
               <Sparkles className="h-3.5 w-3.5" /> Boutique · Vue stock
@@ -104,20 +104,46 @@ export const StockModule = (_props: StockModuleProps) => {
             </div>
           </div>
 
-          <div className="relative mx-auto hidden h-40 w-64 shrink-0 md:block" style={{ perspective: '900px' }} aria-hidden="true">
-            <div className="absolute inset-x-4 bottom-3 h-24 rounded-[1.5rem] border border-primary/20 bg-primary/10 shadow-xl" style={{ transform: 'rotateX(58deg) rotateZ(-27deg)' }} />
-            <div className="absolute right-8 top-2 h-24 w-40 rounded-2xl border border-border/70 bg-card/90 p-3 shadow-2xl backdrop-blur" style={{ transform: 'rotateY(-17deg) rotateX(8deg) rotateZ(-4deg)' }}>
-              <div className="flex items-center justify-between">
-                <div className="rounded-lg bg-primary/10 p-2 text-primary"><Store className="h-5 w-5" /></div>
-                <span className="h-2 w-2 rounded-full bg-success shadow-[0_0_12px_hsl(var(--success)/0.7)]" />
+          <div className="relative mx-auto hidden h-64 w-80 shrink-0 lg:block" style={{ perspective: '1100px' }} aria-hidden="true">
+            <div className="absolute inset-3 rounded-full bg-primary/10 blur-2xl" />
+            <div className="absolute bottom-3 left-4 right-3 h-32 rounded-[2rem] border border-primary/20 bg-gradient-to-br from-primary/15 via-primary/5 to-accent/10 shadow-xl" style={{ transform: 'rotateX(62deg) rotateZ(-28deg)' }} />
+            <div className="absolute bottom-8 left-9 right-8 h-28 rounded-[1.6rem] border border-border/60 bg-card/50 shadow-[0_24px_50px_hsl(var(--foreground)/0.12)]" style={{ transform: 'rotateX(62deg) rotateZ(-28deg)' }} />
+
+            <div className="absolute right-8 top-4 h-48 w-56" style={{ transform: 'rotateY(-16deg) rotateX(4deg) rotateZ(-3deg)', transformStyle: 'preserve-3d' }}>
+              <div className="absolute inset-0 rounded-2xl border border-border/80 bg-card/90 shadow-2xl backdrop-blur-md" />
+              <div className="absolute -top-4 left-2 right-2 flex h-10 items-center gap-2 rounded-xl border border-primary/20 bg-gradient-to-r from-primary to-accent px-3 text-primary-foreground shadow-lg">
+                <Store className="h-4 w-4" />
+                <span className="text-[10px] font-bold uppercase tracking-[0.18em]">Ma boutique</span>
+                <span className="ml-auto h-2 w-2 rounded-full bg-success-foreground/90" />
               </div>
-              <div className="mt-3 h-2 rounded-full bg-primary/15" />
-              <div className="mt-2 h-2 w-2/3 rounded-full bg-muted" />
+              <div className="absolute inset-x-3 top-10 bottom-3 rounded-xl border border-border/60 bg-background/80 p-2.5">
+                <div className="grid h-full grid-rows-3 gap-2">
+                  {[0, 1, 2].map((row) => (
+                    <div key={row} className="relative flex items-end justify-center gap-2 rounded-lg border-b-[5px] border-primary/20 bg-muted/40 px-2 pb-1.5 shadow-[0_4px_0_hsl(var(--foreground)/0.04)]">
+                      {[0, 1, 2, 3].map((item) => (
+                        <div
+                          key={item}
+                          className={`relative w-7 rounded-t-md border border-border/70 shadow-md ${
+                            (row + item) % 4 === 0 ? 'h-7 bg-gradient-to-br from-primary/35 to-primary/10' :
+                            (row + item) % 4 === 1 ? 'h-9 bg-gradient-to-br from-accent/30 to-accent/10' :
+                            (row + item) % 4 === 2 ? 'h-6 bg-gradient-to-br from-success/30 to-success/10' :
+                            'h-8 bg-gradient-to-br from-warning/35 to-warning/10'
+                          }`}
+                        >
+                          <span className="absolute inset-x-1 top-2 h-1 rounded-full bg-background/70" />
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="absolute -right-3 top-2 h-40 w-3 rounded-r-lg border border-border/70 bg-muted/80" style={{ transform: 'rotateY(38deg) translateZ(-5px)' }} />
             </div>
-            <div className="absolute bottom-5 left-7 flex h-16 w-16 items-center justify-center rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/20 to-card shadow-xl" style={{ transform: 'rotateY(18deg) rotateX(8deg) rotateZ(-9deg)' }}>
+
+            <div className="absolute bottom-12 left-3 flex h-16 w-16 items-center justify-center rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/20 to-card shadow-xl" style={{ transform: 'rotateY(18deg) rotateX(8deg) rotateZ(-9deg)' }}>
               <Package className="h-8 w-8 text-primary" />
             </div>
-            <div className="absolute bottom-8 right-1 flex h-12 w-12 items-center justify-center rounded-xl border border-accent/25 bg-gradient-to-br from-accent/20 to-card shadow-lg" style={{ transform: 'rotateY(-18deg) rotateX(8deg) rotateZ(8deg)' }}>
+            <div className="absolute bottom-16 right-0 flex h-12 w-12 items-center justify-center rounded-xl border border-accent/25 bg-gradient-to-br from-accent/20 to-card shadow-lg" style={{ transform: 'rotateY(-18deg) rotateX(8deg) rotateZ(8deg)' }}>
               <Boxes className="h-6 w-6 text-accent" />
             </div>
           </div>
